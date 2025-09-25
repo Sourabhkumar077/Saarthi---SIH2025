@@ -21,17 +21,21 @@ const LoginScreen = () => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
-    // Basic validation
-    if (!email || !password) {
-      alert('Please fill in both fields.');
-      return;
-    }
-    setLoading(true);
-    // The login function from context will handle the state change
-    login();
-    // No need to setLoading(false) here as the entire auth stack will unmount
-  };
+  const handleLogin = async () => {
+  if (!email || !password) {
+    alert('Please fill in both fields.');
+    return;
+  }
+  setLoading(true);
+  try {
+    await login({ email, password });
+    // Success! The AppNavigator will automatically handle the screen change.
+  } catch (error) {
+    alert('Login Failed: Invalid credentials.');
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <KeyboardAvoidingView 

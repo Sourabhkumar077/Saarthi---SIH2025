@@ -40,7 +40,7 @@ const ProfileScreen = () => {
     <View style={styles.container}>
       <View style={styles.profileHeader}>
         <Avatar.Icon size={80} icon="account-circle" style={styles.avatar} />
-        <Text variant="headlineMedium" style={styles.userName}>{user.name}</Text>
+        <Text variant="headlineMedium" style={styles.userName}>{user.full_name}</Text>
         <Text variant="titleMedium" style={styles.userEmail}>{user.email}</Text>
       </View>
 
@@ -50,11 +50,7 @@ const ProfileScreen = () => {
                 <MaterialCommunityIcons name="email-outline" size={24} color={COLORS.primary} />
                 <Text style={styles.infoText}>{user.email}</Text>
             </View>
-            <Divider style={styles.divider} />
-            <View style={styles.infoRow}>
-                <MaterialCommunityIcons name="phone-outline" size={24} color={COLORS.primary} />
-                <Text style={styles.infoText}>{user.contact}</Text>
-            </View>
+            {/* The contact field is not in the backend response, so we remove it for now */}
         </Card.Content>
       </Card>
 

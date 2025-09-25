@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { TextInput, Button, Text, Menu, ActivityIndicator, Divider } from 'react-native-paper';
+import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/client';
 import { COLORS, SIZES } from '../constants/theme';
 
 type Category = 'Theft' | 'Harassment' | 'Medical' | 'Accident';
 
 const ReportIncidentScreen = () => {
+  const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [category, setCategory] = useState<Category>('Theft');
@@ -20,21 +23,40 @@ const ReportIncidentScreen = () => {
     closeMenu();
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!title || !description) {
       Alert.alert("Incomplete Form", "Please fill out all fields.");
       return;
     }
+    
+    if (!user) {
+      Alert.alert("Error", "Please log in to report an incident.");
+      return;
+    }
+    
     setLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const response = await apiClient.post('/tourist/incidents', {
+        title,
+        description,
+        category,
+        latitude: null, // You can add location tracking here
+        longitude: null
+      }, {
+        params: { tourist_id: user.user_id }
+      });
+      
       Alert.alert("Success", "Incident reported successfully.");
       // Reset form
       setTitle('');
       setDescription('');
       setCategory('Theft');
-    }, 1500);
+    } catch (error: any) {
+      console.error("Error reporting incident:", error);
+      Alert.alert("Error", "Failed to report incident. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

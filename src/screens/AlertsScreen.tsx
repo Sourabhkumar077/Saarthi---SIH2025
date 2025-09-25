@@ -1,20 +1,49 @@
-import React from 'react';
-import { View, StyleSheet, FlatList } from 'react-native';
-import { Text, Card, Chip, Divider } from 'react-native-paper';
-import { Incident } from '../types';
-import { dummyIncidents } from '../constants/data';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
+import { Text, Card, Chip, Divider, ActivityIndicator } from 'react-native-paper';
+import { useAuth } from '../context/AuthContext';
+import apiClient from '../api/client';
+import { Alert } from '../types';
 import { COLORS, SIZES } from '../constants/theme';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 
 const AlertsScreen = () => {
-    // Renders each incident item in the list
-  const renderItem = ({ item }: { item: Incident }) => (
+  const { user } = useAuth();
+  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchAlerts = async () => {
+    if (!user) return;
+    
+    try {
+      const response = await apiClient.get(`/tourist/alerts/${user.user_id}`);
+      setAlerts(response.data);
+    } catch (error) {
+      console.error("Error fetching alerts:", error);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchAlerts();
+  }, [user]);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchAlerts();
+  };
+
+  // Renders each alert item in the list
+  const renderItem = ({ item }: { item: Alert }) => (
     <Card style={styles.card}>
       <Card.Title
         title={item.title}
         titleVariant='titleMedium'
-        subtitle={`${item.category} • ${item.distance}`}
+        subtitle={`${item.category} • ${item.distance || 'Unknown distance'}`}
         left={(props) => <MaterialCommunityIcons {...props} name="alert-circle-outline" size={24} color={COLORS.accent} />}
       />
       <Card.Content>
@@ -38,16 +67,28 @@ const AlertsScreen = () => {
     </View>
   );
 
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Loading alerts...</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
       <FlatList
-        data={dummyIncidents}
+        data={alerts}
         renderItem={renderItem}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => item.alert_id}
         contentContainerStyle={styles.listContainer}
         ListHeaderComponent={<Text variant="headlineSmall" style={styles.header}>Nearby Alerts</Text>}
         ListEmptyComponent={ListEmptyComponent}
         ItemSeparatorComponent={() => <View style={{height: 10}} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
       />
     </View>
   );
@@ -90,6 +131,15 @@ const styles = StyleSheet.create({
   emptySubtext: {
     fontSize: 14,
     color: COLORS.placeholder,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: SIZES.padding,
+    color: COLORS.textSecondary,
   }
 });
 
